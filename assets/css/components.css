@@ -66,6 +66,7 @@ body.panel-hidden .panel{display:none;}
 .panel-title{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;}
 .panel-title h2{margin:0; font-size:14px; }
 .panel-title .sub{font-size:10px; color:var(--text-2); font-weight:700; text-transform:none; letter-spacing:0;}
+.panel-logo{width:28px; height:28px; flex:0 0 auto; border-radius:7px; background:var(--panel-2);}
 .tabs{display:flex; gap:4px; flex-wrap:wrap; padding-bottom:2px;}
 .tab{
     border:1px solid var(--line); background:var(--panel-2); color:var(--text-2);

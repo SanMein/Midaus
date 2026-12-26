@@ -182,8 +182,9 @@ const PAPER_TEX = {
 /* ==========================================================================
    3. СОСТОЯНИЕ
    ========================================================================== */
-const STORAGE_KEY = "asper-newspaper-editor-v5";
-const LEGACY_KEYS = ["asper-newspaper-editor-v4","asper-newspaper-editor-v3","asper-newspaper-editor-v2"];
+const BUILD = "v0.0.6";
+const STORAGE_KEY = "midaus-newspaper-editor-v0.0.6";
+const LEGACY_KEYS = ["asper-newspaper-editor-v5","asper-newspaper-editor-v4","asper-newspaper-editor-v3","asper-newspaper-editor-v2"];
 
 function emptyPage(name){
     return {
@@ -2886,6 +2887,7 @@ function bindProjectIO(){
     LIVE.activePage = clamp(num(LIVE.activePage, 0), 0, LIVE.pages.length - 1);
     /* Оформление интерфейса (светлое/тёмное) задаётся атрибутами data-theme-family / data-theme
        через assets/js/theme.js и сохраняется в localStorage независимо. */
+    const sub = $("panelSub"); if (sub) sub.textContent = "ВМФ «ASPER» · " + BUILD;
 
     bindTabs(); bindTopbar(); bindPaper(); bindPanelResize(); bindKeys(); bindProjectIO();
     $("panelBody").addEventListener("input", onPanelInput);
@@ -2905,5 +2907,5 @@ function bindProjectIO(){
     window.addEventListener("blur", stop);
     window.addEventListener("mouseleave", stop);
 
-    console.log("%cГЛУБИННЫЙ КУРЬЕР — редактор газеты v5", "font-weight:bold;font-size:14px");
+    console.log("%cГЛУБИННЫЙ КУРЬЕР — редактор газеты " + BUILD, "font-weight:bold;font-size:14px");
 })();
