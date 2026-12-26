@@ -1,4 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <rect x="2" y="2" width="28" height="28" rx="4" fill="#1A1D22" stroke="#454D5B" stroke-width="2"/>
-  <path d="M7 9L11.5 23L16 13.5L20.5 23L25 9" stroke="#F08A3C" stroke-width="2.5" stroke-linecap="square"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="100 78 600 600" width="600" height="600" role="img" aria-label="Midaus">
+  <title>Midaus</title>
+  <defs>
+    <path id="mL" d="M236 210H340L397 338V354C397 366 384 374 384 385C384 393 390 398 397 398V472C368 412 330 372 316 318L257 514H276V530H130V514H156L256 226H236Z"/>
+    <path id="mR" d="M564 210H460L403 338V354C403 366 416 374 416 385C416 393 410 398 403 398V472C432 412 470 372 484 318L543 514H524V530H670V514H644L544 226H564Z"/>
+    <clipPath id="clipL"><rect x="100" y="78" width="297" height="600"/></clipPath>
+    <clipPath id="clipR"><rect x="403" y="78" width="297" height="600"/></clipPath>
+  </defs>
+
+  <!-- Светлые тени -->
+  <g clip-path="url(#clipL)">
+    <use href="#mL" transform="translate(12 16)" fill="#E5B9B4"/>
+  </g>
+  <g clip-path="url(#clipR)">
+    <use href="#mR" transform="translate(-12 16)" fill="#CDB4B2"/>
+  </g>
+
+  <!-- Буква M / перо -->
+  <use href="#mL" fill="#A8121C"/>
+  <use href="#mR" fill="#2A0609"/>
+
+  <!-- Капля чернил -->
+  <path d="M400 486C400 498 388 504 388 512A12 12 0 0 0 412 512C412 504 400 498 400 486Z" fill="#C4161C"/>
 </svg>
