@@ -569,7 +569,7 @@ details.sec>.sec-body{padding:4px 12px 14px;}
 }
 
 /* ---------- МАСТХЕД ---------- */
-.masthead{ text-align:center; margin-bottom:16px; position:relative; }
+.masthead{ text-align:center; margin-bottom:16px; position:relative; color:var(--ink); }
 .masthead .mh-ear{
     flex:0 0 120px; min-width:0; overflow-wrap:anywhere; word-break:break-word; border:1px solid var(--rule); padding:6px 7px; text-align:center;
     font-size:9px; line-height:1.25; text-transform:uppercase; letter-spacing:.04em;
@@ -589,6 +589,8 @@ details.sec>.sec-body{padding:4px 12px 14px;}
 .mh-title{
     display:block; font-family:var(--font-head); font-weight:700; line-height:.92;
     letter-spacing:-.02em; word-break:break-word; margin:0;
+    color:var(--ink);
+    text-shadow:0 1px 2px rgba(0,0,0,0.1);
 }
 .mh-sub{
     font-family:var(--font-head); font-style:italic; font-size:13px; margin-top:6px;
@@ -602,7 +604,11 @@ details.sec>.sec-body{padding:4px 12px 14px;}
 .mh-rule-thin{height:1.5px; background:var(--rule); margin-top:2.5px;}
 .masthead.mini{ text-align:left; border-bottom:3px solid var(--rule); padding-bottom:6px; margin-bottom:14px; }
 .masthead.mini .mh-mini-row{display:flex; align-items:baseline; justify-content:space-between; gap:12px;}
-.masthead.mini .mh-mini-title{font-family:var(--font-head); font-size:26px; font-weight:700; letter-spacing:-.01em;}
+.masthead.mini .mh-mini-title{
+    font-family:var(--font-head); font-size:26px; font-weight:700; letter-spacing:-.01em;
+    color:var(--ink);
+    text-shadow:0 1px 2px rgba(0,0,0,0.1);
+}
 .masthead.mini .mh-mini-meta{font-size:10px; text-transform:uppercase; letter-spacing:.1em; text-align:right;}
 .masthead.logo .mh-title::first-letter{ color:var(--accent); }
 
@@ -639,7 +645,9 @@ details.sec>.sec-body{padding:4px 12px 14px;}
 
 .np-kicker{
     font-family:var(--font-body); font-size:var(--t-kicker); font-weight:800;
-    text-transform:uppercase; letter-spacing:.14em; color:var(--accent); margin-bottom:3px;
+    text-transform:uppercase; letter-spacing:.14em;
+    color:var(--accent);
+    margin-bottom:3px;
 }
 .np-title{
     font-family:var(--font-head); font-size:var(--t-title); font-weight:700;
@@ -647,6 +655,8 @@ details.sec>.sec-body{padding:4px 12px 14px;}
     letter-spacing:-.015em;
     margin:0 0 var(--space-title-after);
     hyphens:auto;
+    color:var(--ink);
+    text-shadow:0 1px 2px rgba(0,0,0,0.08);
 }
 .np-title.huge{
     font-size:calc(var(--t-title) * 1.42);
@@ -658,7 +668,8 @@ details.sec>.sec-body{padding:4px 12px 14px;}
     font-family:var(--font-head); font-size:var(--t-deck); font-style:italic;
     line-height:1.35;
     margin:0 0 var(--space-deck-after);
-    opacity:.9; text-align:left;
+    opacity:1; text-align:left;
+    color:var(--ink);
 }
 .np-byline{
     font-size:var(--t-byline); text-transform:uppercase; letter-spacing:.09em;
@@ -666,12 +677,13 @@ details.sec>.sec-body{padding:4px 12px 14px;}
     margin:4px 0 12px;
     padding-bottom:6px;
     border-bottom:1px solid rgba(0,0,0,.28);
+    color:var(--ink);
 }
 .np-byline .np-author{color:var(--accent);}
 .np-byline .np-dateline{font-style:italic;}
 .np-text{
     font-size:var(--t-text); line-height:var(--lh); text-align:var(--align); hyphens:auto;
-    white-space:normal;
+    white-space:normal; color:var(--ink);
 }
 .paper.no-hyphens .np-text,.paper.no-hyphens .np-title{hyphens:manual;}
 .np-text.cols-2{column-count:2; column-gap:18px;}
