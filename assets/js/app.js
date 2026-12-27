@@ -182,8 +182,8 @@ const PAPER_TEX = {
 /* ==========================================================================
    3. СОСТОЯНИЕ
    ========================================================================== */
-const BUILD = "v0.0.6";
-const STORAGE_KEY = "midaus-newspaper-editor-v0.0.6";
+const BUILD = "v0.0.7";
+const STORAGE_KEY = "midaus-newspaper-editor-v0.0.7";
 const LEGACY_KEYS = ["asper-newspaper-editor-v5","asper-newspaper-editor-v4","asper-newspaper-editor-v3","asper-newspaper-editor-v2"];
 
 function emptyPage(name){
