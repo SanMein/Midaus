@@ -257,7 +257,7 @@ const DEFAULTS = {
     activePage: 0,
     ui: { exportScale: 2 }
 };
-DEFAULTS.pages = [ templatePage("first", 1) ];
+DEFAULTS.pages = [ emptyPage("Первая полоса") ];
 
 /* ---- Демонстрационная первая полоса ---- */
 function demoPage1(){
