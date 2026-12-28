@@ -1,6 +1,6 @@
 /* Офлайн-режим: все статические ресурсы кэшируются при первом открытии страницы.
    Список ресурсов проверяет scripts/check-project.mjs. */
-const CACHE_NAME = 'midaus-gk-0.1.0';
+const CACHE_NAME = 'midaus-gk-0.1.1';
 
 const ASSETS = [
   './',
