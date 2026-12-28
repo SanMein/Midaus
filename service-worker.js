@@ -1,6 +1,6 @@
 /* Офлайн-режим: все статические ресурсы кэшируются при первом открытии страницы.
    Список ресурсов проверяет scripts/check-project.mjs. */
-const CACHE_NAME = 'midaus-gk-0.0.7';
+const CACHE_NAME = 'midaus-gk-0.1.0';
 
 const ASSETS = [
   './',
@@ -13,7 +13,9 @@ const ASSETS = [
   './assets/js/app.js',
   './assets/icons/favicon.svg',
   './assets/icons/icon-192.png',
-  './assets/icons/icon-512.png'
+  './assets/icons/icon-512.png',
+  './assets/icons/midaus-avatar.svg',
+  './assets/icons/midaus-avatar.png'
 ];
 
 self.addEventListener('install', (event) => {

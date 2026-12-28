@@ -684,6 +684,7 @@ details.sec>.sec-body{padding:4px 12px 14px;}
 .np-text{
     font-size:var(--t-text); line-height:var(--lh); text-align:var(--align); hyphens:auto;
     white-space:normal; color:var(--ink);
+    letter-spacing:var(--ls, 0); word-spacing:var(--ws, 0);
 }
 .paper.no-hyphens .np-text,.paper.no-hyphens .np-title{hyphens:manual;}
 .np-text.cols-2{column-count:2; column-gap:18px;}
@@ -970,3 +971,9 @@ details.sec>.sec-body{padding:4px 12px 14px;}
 }
 
 .page::before, .page::after{ content:none; }
+
+/* ---------- СТРАНИЦА 404 ---------- */
+.nf{display:flex;min-height:100vh;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px}
+.nf h1{font-size:64px;margin:0;color:var(--accent-primary)}
+.nf p{color:var(--text-secondary);margin:0}
+.nf a{margin-top:8px;}

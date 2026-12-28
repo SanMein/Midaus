@@ -37,7 +37,9 @@ function deepMerge(base, patch){
 const clone = o => (typeof structuredClone === "function" ? structuredClone(o) : JSON.parse(JSON.stringify(o)));
 
 /* ============ ПУЛ ИЗОБРАЖЕНИЙ ============
-   base64 живёт ЗДЕСЬ, а НЕ в LIVE. В LIVE и в его истории — только ID. */
+   base64 живёт в localStorage под ключом ASSETS_KEY.
+   В LIVE и его истории — только ID (хэш от dataURL). */
+const ASSETS_KEY = "midaus-assets";
 let ASSETS = {};
 
 function hashStr(s){
@@ -45,16 +47,50 @@ function hashStr(s){
     for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
     return "i" + (h >>> 0).toString(36);
 }
+function assetsLoad(){
+    try {
+        if (window.__ASSETS){ ASSETS = window.__ASSETS; return; }
+        const raw = localStorage.getItem(ASSETS_KEY);
+        if (raw) ASSETS = JSON.parse(raw);
+    } catch { ASSETS = {}; }
+}
+function assetsSave(){
+    try { localStorage.setItem(ASSETS_KEY, JSON.stringify(ASSETS)); }
+    catch (e){ console.warn("Пул изображений: не удалось сохранить", e); }
+}
 function assetAdd(dataUrl){
     if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:image")) return dataUrl;
     const id = hashStr(dataUrl);
-    if (!ASSETS[id]) ASSETS[id] = dataUrl;
+    if (!ASSETS[id]){ ASSETS[id] = dataUrl; assetsSave(); }
     return id;
 }
 function assetGet(id){
     if (!id) return "";
-    if (id.startsWith("data:")) return id;         // legacy
+    if (id.startsWith("data:")) return id;
     return ASSETS[id] || "";
+}
+function assetHas(id){
+    if (!id) return false;
+    if (id.startsWith("data:")) return true;
+    return !!ASSETS[id];
+}
+/* Сборщик мусора: удалить id, на которые нет ссылок в LIVE */
+function assetsGc(){
+    const used = new Set();
+    const collect = o => {
+        if (!o || typeof o !== "object") return;
+        if (Array.isArray(o)) return o.forEach(collect);
+        for (const v of Object.values(o)){
+            if (typeof v === "string" && (v.startsWith("i") || v.startsWith("data:"))) used.add(v);
+            else if (v && typeof v === "object") collect(v);
+        }
+    };
+    LIVE.pages.forEach(collect);
+    let removed = 0;
+    for (const id of Object.keys(ASSETS)){
+        if (!used.has(id)){ delete ASSETS[id]; removed++; }
+    }
+    if (removed) assetsSave();
 }
 function walkImages(obj, fn){
     if (!obj || typeof obj !== "object") return;
@@ -109,7 +145,7 @@ function toast(msg, kind){
     setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity .3s"; }, 2000);
     setTimeout(() => el.remove(), 2400);
 }
-function confirmBox(msg){ return window.confirm(msg); }
+const confirmBox = msg => confirm(msg);
 
 /* Загрузка файла-картинки */
 function pickImage(cb, multi){
@@ -182,9 +218,9 @@ const PAPER_TEX = {
 /* ==========================================================================
    3. СОСТОЯНИЕ
    ========================================================================== */
-const BUILD = "v0.0.7";
-const STORAGE_KEY = "midaus-newspaper-editor-v0.0.7";
-const LEGACY_KEYS = ["asper-newspaper-editor-v5","asper-newspaper-editor-v4","asper-newspaper-editor-v3","asper-newspaper-editor-v2"];
+const BUILD = "v0.1.0";
+const STORAGE_KEY = "midaus-newspaper-editor";
+const LEGACY_KEYS = ["midaus-newspaper-editor-v0.0.7","midaus-newspaper-editor-v0.0.6","asper-newspaper-editor-v5","asper-newspaper-editor-v4","asper-newspaper-editor-v3","asper-newspaper-editor-v2"];
 
 function emptyPage(name){
     return {
@@ -196,7 +232,7 @@ function emptyPage(name){
 }
 
 const DEFAULTS = {
-    version: 5,
+    version: 6,
     meta: {
         title: "«ГЛУБИННЫЙ КУРЬЕР»",
         ornament: "",
@@ -245,10 +281,8 @@ const DEFAULTS = {
         titleSize: 30, deckSize: 15, textSize: 13.5, bylineSize: 11, kickerSize: 11,
         titleMargin: 18,
         deckMargin: 12,
-        lineHeight: 1.5, align: "justify",
-        dropcapSize: 3.1, dropcap: false,
-        titleLead: 1.45,          // множитель для лид-статьи
-        regularTitle: 0.62,       // множитель для «брифов»
+        lineHeight: 150, align: "justify",
+        dropcapSize: 31, dropcap: false,
         letterSpacing: 0, wordSpacing: 0,
         photoHeight: 220, photoGap: 8
     },
@@ -258,40 +292,6 @@ const DEFAULTS = {
     ui: { exportScale: 2 }
 };
 DEFAULTS.pages = [ emptyPage("Первая полоса") ];
-
-/* ---- Демонстрационная первая полоса ---- */
-function demoPage1(){
-    const p = emptyPage("Первая полоса");
-    p.masthead = "full";
-    p.leftWidth = 62;
-    p.left = [
-        leadArticle({
-            kicker:"Срочно · Гидросфера",
-            title:"Флагман «ASPER» вошёл в разлом Марианской впадины",
-            deck:"Экипаж сообщает о стабильной связи с базой: операция «Тихий горизонт» перешла в финальную фазу.",
-            byline:"Собственный корреспондент",
-            dateline:"БОРТ ФЛАГМАНА, 11 сентября",
-            text:"В 04:12 по бортовому времени тяжёлый крейсер «ASPER» миновал кромку шельфа и начал спуск **вдоль южной стенки разлома**. Глубина погружения составила {{10 984 метра}}, давление на корпус — 1 120 атмосфер.\n\nКомандир корабля капитан 1-го ранга И. Ветров подтвердил, что все системы работают штатно: «Экипаж прошёл четырнадцать недель подготовки. Мы знаем этот маршрут так же хорошо, как коридоры родной базы».\n\n- Гидроакустики зафиксировали аномалию на горизонте 40 миль\n- Группа связи установила резервный канал через буй-ретранслятор\n- Медицинский отсек переведён в режим повышенной готовности",
-            pullquote:"Мы знаем этот маршрут так же хорошо, как коридоры родной базы",
-            pqAttr:"капитан 1-го ранга И. Ветров",
-            dropcap:true, cols:2, jump:"Продолжение на полосе 2"
-        }),
-        dividerBlock(),
-        article({
-            kicker:"Порт",
-            title:"Док №4 принял первую партию груза",
-            text:"Ремонтная бригада завершила герметизацию стыков на двое суток раньше графика. По словам инженера-механика Л. Сафиной, запас прочности швов составил 118 процентов от расчётного.",
-            cols:1, byline:"Отдел новостей порта"
-        })
-    ];
-    p.right = [
-        weatherBlock(),
-        breakingBlock(),
-        editorialBlock()
-    ];
-    p.bottom = [ adBlock() ];
-    return p;
-}
 
 /* ==========================================================================
    4. ФАБРИКИ БЛОКОВ
@@ -379,13 +379,13 @@ function horoscopeBlock(o){
 function wordsearchBlock(o){
     return baseBlock("wordsearch", Object.assign({
         title:"Найди слова", note:"Слова спрятаны по горизонтали и вертикали.",
-        size: 11, words: [], grid: [], placed: [], seed: 7
+        size: 11, words: [], grid: [], placed: [], seed: Math.floor(Math.random() * 99999)
     }, o || {}));
 }
 function sudokuBlock(o){
     return baseBlock("sudoku", Object.assign({
         title:"Судоку вахтенного", note:"Заполните пустые клетки: в строке, столбце и блоке — все цифры от 1 до 9.",
-        puzzle: "", solution: "", showSolution: false, seed: 3
+        puzzle: "", solution: "", showSolution: false, seed: Math.floor(Math.random() * 99999)
     }, o || {}));
 }
 function comicBlock(o){
@@ -554,8 +554,8 @@ function stars(n){ return "★".repeat(clamp(Math.round(num(n, 0)), 0, 5)) + "�
 
 const RENDERERS = {
     article(b){
-        const lead = b.variant === "lead", brief = b.variant === "brief";
-        const titleCls = ["np-title", lead ? "huge" : "", brief ? "" : ""].filter(Boolean).join(" ");
+        const lead = b.variant === "lead";
+        const titleCls = "np-title" + (lead ? " huge" : "");
         const colsCls = b.cols > 1 ? "cols-" + b.cols + (b.colRule ? " ruled" : "") : "";
         const dc = b.dropcap ? " np-dropcap" + (b.dropcapAccent ? " accent" : "") : "";
         const endmark = b.endmark ? '<span class="np-endmark">■</span>' : "";
@@ -649,7 +649,10 @@ const RENDERERS = {
     },
 
     wordsearch(b){
-        const g = (b.grid && b.grid.length) ? b.grid : genWordsearch(b);
+        if (!b.grid || !b.grid.length) return '<div class="blk np-puzzle ' + STYLE_CLASS[b.style || "none"] + '">' +
+            '<div class="pz-head">' + escapeHtml(b.title || "Найди слова") + '</div>' +
+            '<div class="pz-note">Нажмите «Сгенерировать заново» в карточке блока.</div></div>';
+        const g = b.grid;
         const size = g.length || 11;
         let cells = "";
         for (let y = 0; y < size; y++) for (let x = 0; x < size; x++)
@@ -663,7 +666,10 @@ const RENDERERS = {
     },
 
     sudoku(b){
-        const puzzle = (b.puzzle && b.puzzle.length === 81) ? b.puzzle : (genSudoku(b), b.puzzle);
+        const puzzle = (b.puzzle && b.puzzle.length === 81) ? b.puzzle : "";
+        if (!puzzle) return '<div class="blk np-puzzle ' + STYLE_CLASS[b.style || "none"] + '">' +
+            '<div class="pz-head">' + escapeHtml(b.title || "Судоку") + '</div>' +
+            '<div class="pz-note">Нажмите «Сгенерировать заново» в карточке блока.</div></div>';
         let cells = "";
         for (let i = 0; i < 81; i++){
             const r = Math.floor(i / 9), c = i % 9;
@@ -916,9 +922,11 @@ function lookVars(){
         "--t-byline": t.bylineSize + "px",
         "--t-kicker": t.kickerSize + "px",
 
-        "--lh": t.lineHeight,
+        "--lh": (num(t.lineHeight, 150) / 100),
         "--align": t.align,
-        "--dropcap": t.dropcapSize + "em",
+        "--dropcap": (num(t.dropcapSize, 31) / 10) + "em",
+        "--ls": (num(t.letterSpacing, 0) / 100) + "em",
+        "--ws": (num(t.wordSpacing, 0) / 100) + "em",
 
         "--tex-img": PAPER_TEX[l.paper] ? "url(\"" + PAPER_TEX[l.paper] + "\")" : "none",
         "--tex-op": (l.paper === "none" ? 0 : num(l.paperOpacity, 20) / 100),
@@ -1496,8 +1504,8 @@ function renderTabType(){
         fRow({ label:"Текст, px", type:"range", min:10, max:25, step:.5 }, "type.textSize") +
         fRow({ label:"Подпись автора, px", type:"range", min:5, max:15 }, "type.bylineSize") +
         fRow({ label:"Рубрика, px", type:"range", min:10, max:25 }, "type.kickerSize") +
-        fRow({ label:"Интерлиньяж", type:"range", min:1, max:25, step:5 }, "type.lineHeight") +
-        fRow({ label:"Размер буквицы, em", type:"range", min:5, max:15, step:1 }, "type.dropcapSize") +
+        fRow({ label:"Интерлиньяж (×100)", type:"range", min:100, max:250, step:5 }, "type.lineHeight") +
+        fRow({ label:"Размер буквицы (×10)", type:"range", min:10, max:60, step:1 }, "type.dropcapSize") +
         fRow({ label:"Высота фотографий, px", type:"range", min:60, max:600, step:10 }, "type.photoHeight") +
 
         '<h4 class="group">Вёрстка текста</h4>' +
@@ -1627,21 +1635,25 @@ function renderPanel(){
 /* ---------- Статистика ---------- */
 function computeStats(){
     let words = 0, chars = 0, blocks = 0, photos = 0;
-    const walk = o => {
-        if (!o || typeof o !== "object") return;
-        if (typeof o === "string") return;
-        if (Array.isArray(o)) return o.forEach(walk);
-        Object.values(o).forEach(v => {
-            if (typeof v === "string"){
-                if (v.startsWith("data:image")) { photos++; return; }
-                chars += v.length;
-                const w = v.trim().split(/\s+/).filter(Boolean).length;
-                if (w) words += w;
-            } else walk(v);
-        });
-    };
     LIVE.pages.forEach(p => ["top","left","right","bottom"].forEach(z => {
-        (p[z] || []).forEach(b => { blocks++; walk(b); });
+        (p[z] || []).forEach(b => {
+            blocks++;
+            if (hasImage(b)) photos++;
+            const countText = o => {
+                if (!o || typeof o !== "object") return;
+                if (Array.isArray(o)) return o.forEach(countText);
+                for (const v of Object.values(o)){
+                    if (typeof v === "string" && !v.startsWith("data:") && !v.startsWith("i") || (typeof v === "string" && !assetHas(v))){
+                        if (["text","deck","title","kicker","byline","dateline","pullquote","note","caption","head"].some(k => o[k] === v || false)){
+                            chars += v.length;
+                            const w = v.trim().split(/\s+/).filter(Boolean).length;
+                            if (w) words += w;
+                        }
+                    } else if (v && typeof v === "object") countText(v);
+                }
+            };
+            countText(b);
+        });
     }));
     return { pages: LIVE.pages.length, blocks, words, chars, photos, minutes: Math.max(1, Math.round(words / 180)) };
 }
@@ -1664,10 +1676,20 @@ let historyStack = [], historyIndex = -1;
 
 function migrateState(s){
     if (!s || typeof s !== "object") return s;
-    if (num(s.version, 0) >= 5) return s;
+    /* v6: lineHeight и dropcapSize переведены в целочисленный формат */
+    if (num(s.version, 0) >= 5){
+        if (s.type && typeof s.type.lineHeight === "number" && s.type.lineHeight < 10){
+            s.type.lineHeight = Math.round(s.type.lineHeight * 100);
+        }
+        if (s.type && typeof s.type.dropcapSize === "number" && s.type.dropcapSize < 10){
+            s.type.dropcapSize = Math.round(s.type.dropcapSize * 10);
+        }
+        s.version = 6;
+        return s;
+    }
     // ---- миграция из версии 4 (и более ранних) ----
     const out = clone(DEFAULTS);
-    out.version = 5;
+    out.version = 6;
     const m = s.meta || {};
     out.meta.title = s.mastheadTitle || m.title || out.meta.title;
     out.meta.ornament = s.mastheadOrnament || out.meta.ornament;
@@ -1679,7 +1701,8 @@ function migrateState(s){
         const t = s.typography;
         out.type.titleSize = num(t.articleTitleSize, out.type.titleSize);
         out.type.textSize = num(t.articleTextSize, out.type.textSize);
-        out.type.lineHeight = num(t.articleLineHeight, out.type.lineHeight);
+        const lh = num(t.articleLineHeight, 0);
+        out.type.lineHeight = lh > 0 && lh < 10 ? Math.round(lh * 100) : (lh || out.type.lineHeight);
         out.type.align = t.articleTextAlign || out.type.align;
         out.type.bylineSize = num(t.breakingTitleSize, out.type.bylineSize);
         out.type.photoHeight = num(t.articlePhotoHeight, out.type.photoHeight);
@@ -1732,11 +1755,17 @@ function loadState(){
     try {
         const raw = localStorage.getItem(STORAGE_KEY) || LEGACY_KEYS.map(k => localStorage.getItem(k)).find(Boolean);
         if (!raw) return null;
-        return deepMerge(clone(DEFAULTS), migrateState(JSON.parse(raw)));
+        const parsed = JSON.parse(raw);
+        migrateToAssets(parsed);
+        return deepMerge(clone(DEFAULTS), migrateState(parsed));
     } catch (e){ console.warn("Не удалось прочитать автосохранение:", e); return null; }
 }
 function saveNow(){
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(LIVE)); setSaved(true); }
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(LIVE));
+        assetsGc();
+        setSaved(true);
+    }
     catch (e){ setSaved(false); console.warn("Автосохранение недоступно", e); }
 }
 function setSaved(ok){
@@ -2330,8 +2359,20 @@ function applyTemplate(id){
 /* ==========================================================================
    13. ЭКСПОРТ
    ========================================================================== */
-function collectCss(){
-    return $$("style").map(s => s.textContent).join("\n");
+let _cssCache = null;
+async function collectCss(){
+    if (_cssCache) return _cssCache;
+    const links = $$('link[rel="stylesheet"]');
+    const parts = await Promise.all(links.map(async link => {
+        try {
+            const resp = await fetch(link.href);
+            if (resp.ok) return await resp.text();
+        } catch { /* fallback below */ }
+        return "";
+    }));
+    const inline = $$("style").map(s => s.textContent);
+    _cssCache = parts.concat(inline).join("\n");
+    return _cssCache;
 }
 async function pageToCanvas(pi, scale){
     const paper = $("paper");
@@ -2358,7 +2399,7 @@ async function pageToCanvas(pi, scale){
     if (LIVE.look.gray) filt += " grayscale(1) contrast(1.06)";
     if (filt) cloneEl.style.filter = filt.trim();
     const bg = LIVE.look.paperColor || (THEMES[LIVE.look.theme] || THEMES.classic).paper;
-    const css = collectCss();
+    const css = await collectCss();
     // собираем XHTML-обёртку и сериализуем её как корректный XML (важно: <br> → <br/>)
     const wrap = document.createElement("div");
     wrap.setAttribute("xmlns", "http://www.w3.org/1999/xhtml");
@@ -2469,10 +2510,15 @@ async function exportPDF(){
 function saveProject(){
     downloadText(JSON.stringify(LIVE, null, 2), "Газета — выпуск " + (LIVE.meta.issue || "б/н") + ".json", "application/json");
 }
-function exportHTML(){
+async function exportHTML(){
+    const css = await collectCss();
+    const stateScript = '<script>window.PRELOAD_STATE=' + JSON.stringify(LIVE) + ';<\/script>';
+    const assetsScript = '<script>window.__ASSETS=' + JSON.stringify(ASSETS) + ';<\/script>';
+    const styleInline = '<style>' + css + '</style>';
     const html = document.documentElement.outerHTML;
-    const at = html.indexOf("<script");
-    const out = at >= 0 ? (html.slice(0, at) + inject + html.slice(at)) : (html + inject);
+    const out = html
+        .replace(/<link[^>]*rel="stylesheet"[^>]*>/g, styleInline)
+        .replace('</head>', assetsScript + stateScript + '</head>');
     downloadText(out, "Газета — выпуск " + (LIVE.meta.issue || "б/н") + ".html", "text/html;charset=utf-8");
     toast("HTML сохранён — файл открывается как готовый редактор с этим выпуском", "good");
 }
@@ -2505,7 +2551,7 @@ const TYPO_FIELDS = {
 const TYPO_ITEMS = {
     breaking:["title","text"], letters:["text"], classifieds:["text"], briefs:["text"],
     timeline:["text"], schedule:["what"], stats:["label"], poll:["label"], horoscope:["text"],
-    comic:["cap"], weather:["place","note"], toc:["text"], letters2:["city"]
+    comic:["cap"], weather:["place","note"], toc:["text"]
 };
 function typographBlock(b){
     (TYPO_FIELDS[b.type] || []).forEach(k => { if (typeof b[k] === "string") b[k] = typographText(b[k]); });
@@ -2519,7 +2565,7 @@ function typographAll(){
     LIVE.pages.forEach(p => ["top","left","right","bottom"].forEach(z => (p[z] || []).forEach(typographBlock)));
 }
 
-function hasImage(b){ return (b.images || []).some(i => i && i.src) || b.photo || b.portrait; }
+function hasImage(b){ return (b.images || []).some(i => i && i.src) || !!b.photo || !!b.portrait; }
 function auditIssue(){
     const problems = [], good = [];
     const m = LIVE.meta;
@@ -2880,6 +2926,7 @@ function bindProjectIO(){
    17. ЗАПУСК
    ========================================================================== */
 (function init(){
+    assetsLoad();
     const saved = loadState();
     LIVE = saved || clone(DEFAULTS);
     if (!LIVE.pages || !LIVE.pages.length) LIVE.pages = [emptyPage("Полоса 1")];
@@ -2901,11 +2948,13 @@ function bindProjectIO(){
     pushHistory();
     setSaved(true);
 
+    /* P0-5: регистрация service worker */
+    if ("serviceWorker" in navigator && window.isSecureContext){
+        navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+    }
+
     window.addEventListener("beforeunload", saveNow);
     window.addEventListener("resize", () => { if (num(LIVE.look.zoom, 1) < 1) applyZoom(); });
-    window.addEventListener("mouseup", stop);
-    window.addEventListener("blur", stop);
-    window.addEventListener("mouseleave", stop);
 
     console.log("%cГЛУБИННЫЙ КУРЬЕР — редактор газеты " + BUILD, "font-weight:bold;font-size:14px");
 })();

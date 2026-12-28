@@ -45,15 +45,13 @@
     return `${FAMILY_NAMES[family]} · ${MODE_NAMES[mode]}`;
   }
 
-  /* Метаданные PWA: цвет интерфейса браузера и манифест выбранного профиля. */
+  /* Метаданные PWA: цвет интерфейса браузера. */
   function syncMeta(family, mode) {
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
       const value = getComputedStyle(root).getPropertyValue('--bg-surface').trim();
       if (value) meta.setAttribute('content', value);
     }
-    const manifest = document.getElementById('app-manifest');
-    if (manifest) manifest.setAttribute('href', `theme-${family}-${mode}.webmanifest`);
   }
 
   function syncControls(family, mode) {
