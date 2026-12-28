@@ -145,7 +145,7 @@ function toast(msg, kind){
     setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity .3s"; }, 2000);
     setTimeout(() => el.remove(), 2400);
 }
-function confirmBox(msg){ return window.confirm(msg); }
+const confirmBox = msg => confirm(msg);
 
 /* Загрузка файла-картинки */
 function pickImage(cb, multi){
@@ -283,8 +283,6 @@ const DEFAULTS = {
         deckMargin: 12,
         lineHeight: 150, align: "justify",
         dropcapSize: 31, dropcap: false,
-        titleLead: 1.45,          // множитель для лид-статьи
-        regularTitle: 0.62,       // множитель для «брифов»
         letterSpacing: 0, wordSpacing: 0,
         photoHeight: 220, photoGap: 8
     },
@@ -294,40 +292,6 @@ const DEFAULTS = {
     ui: { exportScale: 2 }
 };
 DEFAULTS.pages = [ emptyPage("Первая полоса") ];
-
-/* ---- Демонстрационная первая полоса ---- */
-function demoPage1(){
-    const p = emptyPage("Первая полоса");
-    p.masthead = "full";
-    p.leftWidth = 62;
-    p.left = [
-        leadArticle({
-            kicker:"Срочно · Гидросфера",
-            title:"Флагман «ASPER» вошёл в разлом Марианской впадины",
-            deck:"Экипаж сообщает о стабильной связи с базой: операция «Тихий горизонт» перешла в финальную фазу.",
-            byline:"Собственный корреспондент",
-            dateline:"БОРТ ФЛАГМАНА, 11 сентября",
-            text:"В 04:12 по бортовому времени тяжёлый крейсер «ASPER» миновал кромку шельфа и начал спуск **вдоль южной стенки разлома**. Глубина погружения составила {{10 984 метра}}, давление на корпус — 1 120 атмосфер.\n\nКомандир корабля капитан 1-го ранга И. Ветров подтвердил, что все системы работают штатно: «Экипаж прошёл четырнадцать недель подготовки. Мы знаем этот маршрут так же хорошо, как коридоры родной базы».\n\n- Гидроакустики зафиксировали аномалию на горизонте 40 миль\n- Группа связи установила резервный канал через буй-ретранслятор\n- Медицинский отсек переведён в режим повышенной готовности",
-            pullquote:"Мы знаем этот маршрут так же хорошо, как коридоры родной базы",
-            pqAttr:"капитан 1-го ранга И. Ветров",
-            dropcap:true, cols:2, jump:"Продолжение на полосе 2"
-        }),
-        dividerBlock(),
-        article({
-            kicker:"Порт",
-            title:"Док №4 принял первую партию груза",
-            text:"Ремонтная бригада завершила герметизацию стыков на двое суток раньше графика. По словам инженера-механика Л. Сафиной, запас прочности швов составил 118 процентов от расчётного.",
-            cols:1, byline:"Отдел новостей порта"
-        })
-    ];
-    p.right = [
-        weatherBlock(),
-        breakingBlock(),
-        editorialBlock()
-    ];
-    p.bottom = [ adBlock() ];
-    return p;
-}
 
 /* ==========================================================================
    4. ФАБРИКИ БЛОКОВ
@@ -415,13 +379,13 @@ function horoscopeBlock(o){
 function wordsearchBlock(o){
     return baseBlock("wordsearch", Object.assign({
         title:"Найди слова", note:"Слова спрятаны по горизонтали и вертикали.",
-        size: 11, words: [], grid: [], placed: [], seed: 7
+        size: 11, words: [], grid: [], placed: [], seed: Math.floor(Math.random() * 99999)
     }, o || {}));
 }
 function sudokuBlock(o){
     return baseBlock("sudoku", Object.assign({
         title:"Судоку вахтенного", note:"Заполните пустые клетки: в строке, столбце и блоке — все цифры от 1 до 9.",
-        puzzle: "", solution: "", showSolution: false, seed: 3
+        puzzle: "", solution: "", showSolution: false, seed: Math.floor(Math.random() * 99999)
     }, o || {}));
 }
 function comicBlock(o){
@@ -590,8 +554,8 @@ function stars(n){ return "★".repeat(clamp(Math.round(num(n, 0)), 0, 5)) + "�
 
 const RENDERERS = {
     article(b){
-        const lead = b.variant === "lead", brief = b.variant === "brief";
-        const titleCls = ["np-title", lead ? "huge" : "", brief ? "" : ""].filter(Boolean).join(" ");
+        const lead = b.variant === "lead";
+        const titleCls = "np-title" + (lead ? " huge" : "");
         const colsCls = b.cols > 1 ? "cols-" + b.cols + (b.colRule ? " ruled" : "") : "";
         const dc = b.dropcap ? " np-dropcap" + (b.dropcapAccent ? " accent" : "") : "";
         const endmark = b.endmark ? '<span class="np-endmark">■</span>' : "";
@@ -685,7 +649,10 @@ const RENDERERS = {
     },
 
     wordsearch(b){
-        const g = (b.grid && b.grid.length) ? b.grid : genWordsearch(b);
+        if (!b.grid || !b.grid.length) return '<div class="blk np-puzzle ' + STYLE_CLASS[b.style || "none"] + '">' +
+            '<div class="pz-head">' + escapeHtml(b.title || "Найди слова") + '</div>' +
+            '<div class="pz-note">Нажмите «Сгенерировать заново» в карточке блока.</div></div>';
+        const g = b.grid;
         const size = g.length || 11;
         let cells = "";
         for (let y = 0; y < size; y++) for (let x = 0; x < size; x++)
@@ -699,7 +666,10 @@ const RENDERERS = {
     },
 
     sudoku(b){
-        const puzzle = (b.puzzle && b.puzzle.length === 81) ? b.puzzle : (genSudoku(b), b.puzzle);
+        const puzzle = (b.puzzle && b.puzzle.length === 81) ? b.puzzle : "";
+        if (!puzzle) return '<div class="blk np-puzzle ' + STYLE_CLASS[b.style || "none"] + '">' +
+            '<div class="pz-head">' + escapeHtml(b.title || "Судоку") + '</div>' +
+            '<div class="pz-note">Нажмите «Сгенерировать заново» в карточке блока.</div></div>';
         let cells = "";
         for (let i = 0; i < 81; i++){
             const r = Math.floor(i / 9), c = i % 9;
@@ -2581,7 +2551,7 @@ const TYPO_FIELDS = {
 const TYPO_ITEMS = {
     breaking:["title","text"], letters:["text"], classifieds:["text"], briefs:["text"],
     timeline:["text"], schedule:["what"], stats:["label"], poll:["label"], horoscope:["text"],
-    comic:["cap"], weather:["place","note"], toc:["text"], letters2:["city"]
+    comic:["cap"], weather:["place","note"], toc:["text"]
 };
 function typographBlock(b){
     (TYPO_FIELDS[b.type] || []).forEach(k => { if (typeof b[k] === "string") b[k] = typographText(b[k]); });
