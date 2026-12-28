@@ -37,7 +37,9 @@ function deepMerge(base, patch){
 const clone = o => (typeof structuredClone === "function" ? structuredClone(o) : JSON.parse(JSON.stringify(o)));
 
 /* ============ ПУЛ ИЗОБРАЖЕНИЙ ============
-   base64 живёт ЗДЕСЬ, а НЕ в LIVE. В LIVE и в его истории — только ID. */
+   base64 живёт в localStorage под ключом ASSETS_KEY.
+   В LIVE и его истории — только ID (хэш от dataURL). */
+const ASSETS_KEY = "midaus-assets";
 let ASSETS = {};
 
 function hashStr(s){
@@ -45,16 +47,50 @@ function hashStr(s){
     for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
     return "i" + (h >>> 0).toString(36);
 }
+function assetsLoad(){
+    try {
+        if (window.__ASSETS){ ASSETS = window.__ASSETS; return; }
+        const raw = localStorage.getItem(ASSETS_KEY);
+        if (raw) ASSETS = JSON.parse(raw);
+    } catch { ASSETS = {}; }
+}
+function assetsSave(){
+    try { localStorage.setItem(ASSETS_KEY, JSON.stringify(ASSETS)); }
+    catch (e){ console.warn("Пул изображений: не удалось сохранить", e); }
+}
 function assetAdd(dataUrl){
     if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:image")) return dataUrl;
     const id = hashStr(dataUrl);
-    if (!ASSETS[id]) ASSETS[id] = dataUrl;
+    if (!ASSETS[id]){ ASSETS[id] = dataUrl; assetsSave(); }
     return id;
 }
 function assetGet(id){
     if (!id) return "";
-    if (id.startsWith("data:")) return id;         // legacy
+    if (id.startsWith("data:")) return id;
     return ASSETS[id] || "";
+}
+function assetHas(id){
+    if (!id) return false;
+    if (id.startsWith("data:")) return true;
+    return !!ASSETS[id];
+}
+/* Сборщик мусора: удалить id, на которые нет ссылок в LIVE */
+function assetsGc(){
+    const used = new Set();
+    const collect = o => {
+        if (!o || typeof o !== "object") return;
+        if (Array.isArray(o)) return o.forEach(collect);
+        for (const v of Object.values(o)){
+            if (typeof v === "string" && (v.startsWith("i") || v.startsWith("data:"))) used.add(v);
+            else if (v && typeof v === "object") collect(v);
+        }
+    };
+    LIVE.pages.forEach(collect);
+    let removed = 0;
+    for (const id of Object.keys(ASSETS)){
+        if (!used.has(id)){ delete ASSETS[id]; removed++; }
+    }
+    if (removed) assetsSave();
 }
 function walkImages(obj, fn){
     if (!obj || typeof obj !== "object") return;
@@ -182,9 +218,9 @@ const PAPER_TEX = {
 /* ==========================================================================
    3. СОСТОЯНИЕ
    ========================================================================== */
-const BUILD = "v0.0.7";
-const STORAGE_KEY = "midaus-newspaper-editor-v0.0.7";
-const LEGACY_KEYS = ["asper-newspaper-editor-v5","asper-newspaper-editor-v4","asper-newspaper-editor-v3","asper-newspaper-editor-v2"];
+const BUILD = "v0.1.0";
+const STORAGE_KEY = "midaus-newspaper-editor";
+const LEGACY_KEYS = ["midaus-newspaper-editor-v0.0.7","midaus-newspaper-editor-v0.0.6","asper-newspaper-editor-v5","asper-newspaper-editor-v4","asper-newspaper-editor-v3","asper-newspaper-editor-v2"];
 
 function emptyPage(name){
     return {
@@ -196,7 +232,7 @@ function emptyPage(name){
 }
 
 const DEFAULTS = {
-    version: 5,
+    version: 6,
     meta: {
         title: "«ГЛУБИННЫЙ КУРЬЕР»",
         ornament: "",
@@ -245,8 +281,8 @@ const DEFAULTS = {
         titleSize: 30, deckSize: 15, textSize: 13.5, bylineSize: 11, kickerSize: 11,
         titleMargin: 18,
         deckMargin: 12,
-        lineHeight: 1.5, align: "justify",
-        dropcapSize: 3.1, dropcap: false,
+        lineHeight: 150, align: "justify",
+        dropcapSize: 31, dropcap: false,
         titleLead: 1.45,          // множитель для лид-статьи
         regularTitle: 0.62,       // множитель для «брифов»
         letterSpacing: 0, wordSpacing: 0,
@@ -916,9 +952,11 @@ function lookVars(){
         "--t-byline": t.bylineSize + "px",
         "--t-kicker": t.kickerSize + "px",
 
-        "--lh": t.lineHeight,
+        "--lh": (num(t.lineHeight, 150) / 100),
         "--align": t.align,
-        "--dropcap": t.dropcapSize + "em",
+        "--dropcap": (num(t.dropcapSize, 31) / 10) + "em",
+        "--ls": (num(t.letterSpacing, 0) / 100) + "em",
+        "--ws": (num(t.wordSpacing, 0) / 100) + "em",
 
         "--tex-img": PAPER_TEX[l.paper] ? "url(\"" + PAPER_TEX[l.paper] + "\")" : "none",
         "--tex-op": (l.paper === "none" ? 0 : num(l.paperOpacity, 20) / 100),
@@ -1496,8 +1534,8 @@ function renderTabType(){
         fRow({ label:"Текст, px", type:"range", min:10, max:25, step:.5 }, "type.textSize") +
         fRow({ label:"Подпись автора, px", type:"range", min:5, max:15 }, "type.bylineSize") +
         fRow({ label:"Рубрика, px", type:"range", min:10, max:25 }, "type.kickerSize") +
-        fRow({ label:"Интерлиньяж", type:"range", min:1, max:25, step:5 }, "type.lineHeight") +
-        fRow({ label:"Размер буквицы, em", type:"range", min:5, max:15, step:1 }, "type.dropcapSize") +
+        fRow({ label:"Интерлиньяж (×100)", type:"range", min:100, max:250, step:5 }, "type.lineHeight") +
+        fRow({ label:"Размер буквицы (×10)", type:"range", min:10, max:60, step:1 }, "type.dropcapSize") +
         fRow({ label:"Высота фотографий, px", type:"range", min:60, max:600, step:10 }, "type.photoHeight") +
 
         '<h4 class="group">Вёрстка текста</h4>' +
@@ -1627,21 +1665,25 @@ function renderPanel(){
 /* ---------- Статистика ---------- */
 function computeStats(){
     let words = 0, chars = 0, blocks = 0, photos = 0;
-    const walk = o => {
-        if (!o || typeof o !== "object") return;
-        if (typeof o === "string") return;
-        if (Array.isArray(o)) return o.forEach(walk);
-        Object.values(o).forEach(v => {
-            if (typeof v === "string"){
-                if (v.startsWith("data:image")) { photos++; return; }
-                chars += v.length;
-                const w = v.trim().split(/\s+/).filter(Boolean).length;
-                if (w) words += w;
-            } else walk(v);
-        });
-    };
     LIVE.pages.forEach(p => ["top","left","right","bottom"].forEach(z => {
-        (p[z] || []).forEach(b => { blocks++; walk(b); });
+        (p[z] || []).forEach(b => {
+            blocks++;
+            if (hasImage(b)) photos++;
+            const countText = o => {
+                if (!o || typeof o !== "object") return;
+                if (Array.isArray(o)) return o.forEach(countText);
+                for (const v of Object.values(o)){
+                    if (typeof v === "string" && !v.startsWith("data:") && !v.startsWith("i") || (typeof v === "string" && !assetHas(v))){
+                        if (["text","deck","title","kicker","byline","dateline","pullquote","note","caption","head"].some(k => o[k] === v || false)){
+                            chars += v.length;
+                            const w = v.trim().split(/\s+/).filter(Boolean).length;
+                            if (w) words += w;
+                        }
+                    } else if (v && typeof v === "object") countText(v);
+                }
+            };
+            countText(b);
+        });
     }));
     return { pages: LIVE.pages.length, blocks, words, chars, photos, minutes: Math.max(1, Math.round(words / 180)) };
 }
@@ -1664,10 +1706,20 @@ let historyStack = [], historyIndex = -1;
 
 function migrateState(s){
     if (!s || typeof s !== "object") return s;
-    if (num(s.version, 0) >= 5) return s;
+    /* v6: lineHeight и dropcapSize переведены в целочисленный формат */
+    if (num(s.version, 0) >= 5){
+        if (s.type && typeof s.type.lineHeight === "number" && s.type.lineHeight < 10){
+            s.type.lineHeight = Math.round(s.type.lineHeight * 100);
+        }
+        if (s.type && typeof s.type.dropcapSize === "number" && s.type.dropcapSize < 10){
+            s.type.dropcapSize = Math.round(s.type.dropcapSize * 10);
+        }
+        s.version = 6;
+        return s;
+    }
     // ---- миграция из версии 4 (и более ранних) ----
     const out = clone(DEFAULTS);
-    out.version = 5;
+    out.version = 6;
     const m = s.meta || {};
     out.meta.title = s.mastheadTitle || m.title || out.meta.title;
     out.meta.ornament = s.mastheadOrnament || out.meta.ornament;
@@ -1679,7 +1731,8 @@ function migrateState(s){
         const t = s.typography;
         out.type.titleSize = num(t.articleTitleSize, out.type.titleSize);
         out.type.textSize = num(t.articleTextSize, out.type.textSize);
-        out.type.lineHeight = num(t.articleLineHeight, out.type.lineHeight);
+        const lh = num(t.articleLineHeight, 0);
+        out.type.lineHeight = lh > 0 && lh < 10 ? Math.round(lh * 100) : (lh || out.type.lineHeight);
         out.type.align = t.articleTextAlign || out.type.align;
         out.type.bylineSize = num(t.breakingTitleSize, out.type.bylineSize);
         out.type.photoHeight = num(t.articlePhotoHeight, out.type.photoHeight);
@@ -1732,11 +1785,17 @@ function loadState(){
     try {
         const raw = localStorage.getItem(STORAGE_KEY) || LEGACY_KEYS.map(k => localStorage.getItem(k)).find(Boolean);
         if (!raw) return null;
-        return deepMerge(clone(DEFAULTS), migrateState(JSON.parse(raw)));
+        const parsed = JSON.parse(raw);
+        migrateToAssets(parsed);
+        return deepMerge(clone(DEFAULTS), migrateState(parsed));
     } catch (e){ console.warn("Не удалось прочитать автосохранение:", e); return null; }
 }
 function saveNow(){
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(LIVE)); setSaved(true); }
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(LIVE));
+        assetsGc();
+        setSaved(true);
+    }
     catch (e){ setSaved(false); console.warn("Автосохранение недоступно", e); }
 }
 function setSaved(ok){
@@ -2330,8 +2389,20 @@ function applyTemplate(id){
 /* ==========================================================================
    13. ЭКСПОРТ
    ========================================================================== */
-function collectCss(){
-    return $$("style").map(s => s.textContent).join("\n");
+let _cssCache = null;
+async function collectCss(){
+    if (_cssCache) return _cssCache;
+    const links = $$('link[rel="stylesheet"]');
+    const parts = await Promise.all(links.map(async link => {
+        try {
+            const resp = await fetch(link.href);
+            if (resp.ok) return await resp.text();
+        } catch { /* fallback below */ }
+        return "";
+    }));
+    const inline = $$("style").map(s => s.textContent);
+    _cssCache = parts.concat(inline).join("\n");
+    return _cssCache;
 }
 async function pageToCanvas(pi, scale){
     const paper = $("paper");
@@ -2358,7 +2429,7 @@ async function pageToCanvas(pi, scale){
     if (LIVE.look.gray) filt += " grayscale(1) contrast(1.06)";
     if (filt) cloneEl.style.filter = filt.trim();
     const bg = LIVE.look.paperColor || (THEMES[LIVE.look.theme] || THEMES.classic).paper;
-    const css = collectCss();
+    const css = await collectCss();
     // собираем XHTML-обёртку и сериализуем её как корректный XML (важно: <br> → <br/>)
     const wrap = document.createElement("div");
     wrap.setAttribute("xmlns", "http://www.w3.org/1999/xhtml");
@@ -2469,10 +2540,15 @@ async function exportPDF(){
 function saveProject(){
     downloadText(JSON.stringify(LIVE, null, 2), "Газета — выпуск " + (LIVE.meta.issue || "б/н") + ".json", "application/json");
 }
-function exportHTML(){
+async function exportHTML(){
+    const css = await collectCss();
+    const stateScript = '<script>window.PRELOAD_STATE=' + JSON.stringify(LIVE) + ';<\/script>';
+    const assetsScript = '<script>window.__ASSETS=' + JSON.stringify(ASSETS) + ';<\/script>';
+    const styleInline = '<style>' + css + '</style>';
     const html = document.documentElement.outerHTML;
-    const at = html.indexOf("<script");
-    const out = at >= 0 ? (html.slice(0, at) + inject + html.slice(at)) : (html + inject);
+    const out = html
+        .replace(/<link[^>]*rel="stylesheet"[^>]*>/g, styleInline)
+        .replace('</head>', assetsScript + stateScript + '</head>');
     downloadText(out, "Газета — выпуск " + (LIVE.meta.issue || "б/н") + ".html", "text/html;charset=utf-8");
     toast("HTML сохранён — файл открывается как готовый редактор с этим выпуском", "good");
 }
@@ -2519,7 +2595,7 @@ function typographAll(){
     LIVE.pages.forEach(p => ["top","left","right","bottom"].forEach(z => (p[z] || []).forEach(typographBlock)));
 }
 
-function hasImage(b){ return (b.images || []).some(i => i && i.src) || b.photo || b.portrait; }
+function hasImage(b){ return (b.images || []).some(i => i && i.src) || !!b.photo || !!b.portrait; }
 function auditIssue(){
     const problems = [], good = [];
     const m = LIVE.meta;
@@ -2880,6 +2956,7 @@ function bindProjectIO(){
    17. ЗАПУСК
    ========================================================================== */
 (function init(){
+    assetsLoad();
     const saved = loadState();
     LIVE = saved || clone(DEFAULTS);
     if (!LIVE.pages || !LIVE.pages.length) LIVE.pages = [emptyPage("Полоса 1")];
@@ -2901,11 +2978,13 @@ function bindProjectIO(){
     pushHistory();
     setSaved(true);
 
+    /* P0-5: регистрация service worker */
+    if ("serviceWorker" in navigator && window.isSecureContext){
+        navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+    }
+
     window.addEventListener("beforeunload", saveNow);
     window.addEventListener("resize", () => { if (num(LIVE.look.zoom, 1) < 1) applyZoom(); });
-    window.addEventListener("mouseup", stop);
-    window.addEventListener("blur", stop);
-    window.addEventListener("mouseleave", stop);
 
     console.log("%cГЛУБИННЫЙ КУРЬЕР — редактор газеты " + BUILD, "font-weight:bold;font-size:14px");
 })();
