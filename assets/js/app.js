@@ -218,7 +218,7 @@ const PAPER_TEX = {
 /* ==========================================================================
    3. СОСТОЯНИЕ
    ========================================================================== */
-const BUILD = "v0.1.0";
+const BUILD = "v0.1.1";
 const STORAGE_KEY = "midaus-newspaper-editor";
 const LEGACY_KEYS = ["midaus-newspaper-editor-v0.0.7","midaus-newspaper-editor-v0.0.6","asper-newspaper-editor-v5","asper-newspaper-editor-v4","asper-newspaper-editor-v3","asper-newspaper-editor-v2"];
 
@@ -301,9 +301,9 @@ function baseBlock(type, data){
 }
 function article(o){
     return baseBlock("article", Object.assign({
-        kicker:"", title:"Заголовок новости", deck:"",
+        kicker:"", title:"", deck:"",
         byline:"", dateline:"",
-        text:"Текст новости. Поддерживается **жирный**, *курсив*, __подчёркнутый__, ==выделение==, `код`, ^^сноска^^, {{мелкий шрифт}}, списки (- пункт) и цитаты (> фраза).",
+        text:"",
         cols:1, colRule:false, dropcap:false, endmark:false,
         pullquote:"", pqAttr:"", pqSide:false,
         jump:"", variant:"standard",
@@ -319,199 +319,141 @@ function photoBlock(o){
 }
 function weatherBlock(o){
     return baseBlock("weather", Object.assign({
-        title:"Сводка гидрометеоцентра",
-        rows:[
-            { place:"Впадина Тихого Шельфа", icon:"≈", temp:"+4°", note:"волнение 3 балла" },
-            { place:"Район Абиссаль-7",      icon:"◍", temp:"−1°", note:"течение 2 узла" },
-            { place:"Полигон «Северный»",     icon:"✦", temp:"+7°", note:"ясно, видимость 40 миль" },
-            { place:"Кромка ледника К-12",    icon:"❄", temp:"−9°", note:"снежные заряды" }
-        ],
-        note:"Штормовое предупреждение для судов III класса: переходить к маршруту «Б» после 18:00."
+        title:"",
+        rows:[],
+        note:""
     }, o || {}));
 }
 function tableBlock(o){
     return baseBlock("table", Object.assign({
-        title:"Таблица", headers:["Команда","И","В","Очки"],
-        rows:[ ["«ASPER»", "12", "9", "27"], ["«Нереида»", "12", "7", "21"], ["«Глубинный дозор»", "12", "6", "18"], ["«Силур»", "12", "3", "9"] ],
-        zebra:true, numCols:[1,2,3], stressRow:0, note:""
+        title:"", headers:[""],
+        rows:[ [""] ],
+        zebra:true, numCols:[], stressRow:0, note:""
     }, o || {}));
 }
 function classifiedsBlock(o){
     return baseBlock("classifieds", Object.assign({
-        title:"Объявления",
-        items:[
-            { head:"Продам", text:"Гидрокостюм «Морж-4», размер 52, пробег 40 часов.", contact:"канал 12-Δ" },
-            { head:"Меняю", text:"Комплект баллонов на сонар-пеленгатор 3-й серии.", contact:"док №2, А. Ким" },
-            { head:"Требуется", text:"Старшина-гидроакустик, контракт на 2 рейса.", contact:"отдел кадров, 09:00" },
-            { head:"Потеряно", text:"Жетон с гравировкой «ГК-118». Нашедшего просьба…", contact:"вахта" }
-        ], cols:1
+        title:"",
+        items:[], cols:1
     }, o || {}));
 }
 function lettersBlock(o){
     return baseBlock("letters", Object.assign({
-        title:"Письма читателей",
-        items:[
-            { author:"М. Гущин", city:"док №1", text:"Спасибо за репортаж о ремонте дока. Впервые за год всё написано человеческим языком." },
-            { author:"В. Тарковская", city:"гидропост 6", text:"Прошу рассказать, как рассчитывается норма запаса кислорода для дальних рейсов." }
-        ]
+        title:"",
+        items:[]
     }, o || {}));
 }
 function editorialBlock(o){
     return baseBlock("editorial", Object.assign({
-        title:"Слово редактора",
-        author:"А. С. Дроздов", role:"главный редактор", portrait:"",
-        text:"Четыреста двадцать восьмой год издание выходит без единого пропуска. В этом выпуске мы впервые публикуем данные, которые ещё вчера считались закрытыми.\n\nМы обязаны это читателю — тому, кто каждое утро разворачивает свежую полосу на холодном столе вахты."
+        title:"",
+        author:"", role:"", portrait:"",
+        text:""
     }, o || {}));
 }
 function horoscopeBlock(o){
     return baseBlock("horoscope", Object.assign({
-        title:"Прогноз глубин",
-        items:[
-            { sign:"Кракен",   stars:5, text:"Удачный день для решительных действий." },
-            { sign:"Морская звезда", stars:4, text:"Вас ждёт разговор, который многое изменит." },
-            { sign:"Абиссаль",  stars:3, text:"Не берите лишнюю вахту — берегите силы." },
-            { sign:"Ламантин",  stars:4, text:"Новый знакомый окажется полезен." },
-            { sign:"Нереида",   stars:2, text:"Отложите спорные вопросы до конца недели." },
-            { sign:"Тритон",    stars:5, text:"Звёзды благоволят смене курса." }
-        ]
+        title:"",
+        items:[]
     }, o || {}));
 }
 function wordsearchBlock(o){
     return baseBlock("wordsearch", Object.assign({
-        title:"Найди слова", note:"Слова спрятаны по горизонтали и вертикали.",
+        title:"", note:"",
         size: 11, words: [], grid: [], placed: [], seed: Math.floor(Math.random() * 99999)
     }, o || {}));
 }
 function sudokuBlock(o){
     return baseBlock("sudoku", Object.assign({
-        title:"Судоку вахтенного", note:"Заполните пустые клетки: в строке, столбце и блоке — все цифры от 1 до 9.",
+        title:"", note:"",
         puzzle: "", solution: "", showSolution: false, seed: Math.floor(Math.random() * 99999)
     }, o || {}));
 }
 function comicBlock(o){
     return baseBlock("comic", Object.assign({
-        title:"Приключения старшины Баркаса",
-        panels:[
-            { img:"", cap:"— Товарищ старшина, давление падает!" },
-            { img:"", cap:"— Это не давление, матрос. Это тишина." },
-            { img:"", cap:"— А тишина, она… какая на вкус?" }
-        ]
+        title:"",
+        panels:[]
     }, o || {}));
 }
 function pollBlock(o){
     return baseBlock("poll", Object.assign({
-        title:"Опрос экипажа",
-        rows:[
-            { label:"За продление рейса", value:62 },
-            { label:"За возвращение в порт", value:28 },
-            { label:"Затрудняюсь ответить", value:10 }
-        ], accent:false, note:"Опрошено 1 240 человек, погрешность ±2,8%."
+        title:"",
+        rows:[], accent:false, note:""
     }, o || {}));
 }
 function timelineBlock(o){
     return baseBlock("timeline", Object.assign({
-        title:"Хроника суток",
-        items:[
-            { date:"04:12", text:"«ASPER» миновал кромку шельфа." },
-            { date:"07:40", text:"Установлен резервный канал связи." },
-            { date:"11:05", text:"Гидроакустики зафиксировали аномалию." },
-            { date:"15:30", text:"Медицинский отсек — режим готовности." }
-        ]
+        title:"",
+        items:[]
     }, o || {}));
 }
 function adBlock(o){
     return baseBlock("ad", Object.assign({
-        kicker:"реклама",
-        head:"Магазин «Гидротехника»",
-        text:"Костюмы, баллоны, фонари. Скидка держателю жетона флота — 15%.",
-        contact:"док №2, круглосуточно", invert:false, dashed:false
+        kicker:"",
+        head:"",
+        text:"",
+        contact:"", invert:false, dashed:false
     }, o || {}));
 }
 function quoteBlock(o){
     return baseBlock("quote", Object.assign({
-        text:"Газета — это хроника тех, кто не вернулся в срок.",
-        author:"из редакционного архива, 2103 год"
+        text:"",
+        author:""
     }, o || {}));
 }
 function dividerBlock(o){ return baseBlock("divider", Object.assign({ style:"ornament", char:"" }, o || {})); }
 function sectionBlock(o){
-    return baseBlock("section", Object.assign({ text:"Раздел", style:"banner" }, o || {}));
+    return baseBlock("section", Object.assign({ text:"", style:"banner" }, o || {}));
 }
 function couponBlock(o){
     return baseBlock("coupon", Object.assign({
-        head:"Купон на подписку", text:"Вырежьте и предъявите в экспедиции порта.",
-        code:"ГК-2452-8298", price:"24 кредита за квартал", barcode:"ГК-8298"
+        head:"", text:"",
+        code:"", price:"", barcode:""
     }, o || {}));
 }
 function profileBlock(o){
     return baseBlock("profile", Object.assign({
-        name:"Ирина Ветрова", role:"капитан 1-го ранга", photo:"",
-        quote:"Море не прощает спешки, но уважает точность.",
-        facts:"Командует флагманом «ASPER» с 2449 года\nАвтор наставления «Глубина и манёвр»\nНаграждена знаком «За дальний рейс»"
+        name:"", role:"", photo:"",
+        quote:"",
+        facts:""
     }, o || {}));
 }
 function scheduleBlock(o){
     return baseBlock("schedule", Object.assign({
-        title:"Сетка передач канала 7-Δ",
-        rows:[
-            { time:"06:00", what:"Утренняя сводка флота", chan:"7-Δ" },
-            { time:"09:00", what:"Разбор навигации", chan:"7-Δ" },
-            { time:"13:00", what:"Концерт по заявкам", chan:"7-Δ" },
-            { time:"18:30", what:"Вечерний выпуск новостей", chan:"7-Δ" },
-            { time:"22:00", what:"Архив: экспедиция 2438", chan:"7-Δ" }
-        ]
+        title:"",
+        rows:[]
     }, o || {}));
 }
 function statsBlock(o){
     return baseBlock("stats", Object.assign({
-        title:"Числа выпуска",
-        items:[
-            { value:"10 984", label:"метров глубины" },
-            { value:"1 120", label:"атмосфер" },
-            { value:"14", label:"недель подготовки" },
-            { value:"3", label:"балла волнения" }
-        ]
+        title:"",
+        items:[]
     }, o || {}));
 }
 function briefsBlock(o){
     return baseBlock("briefs", Object.assign({
-        title:"Короткой строкой",
-        items:[
-            { text:"Буй-ретранслятор вышел на связь с задержкой в две секунды." },
-            { text:"В доке №4 сменилась вахта: бригада сдала смену на двое суток раньше графика." },
-            { text:"Танкер «Кит» пришвартуется к причалу B в 21:00." },
-            { text:"Медицинский отсек переведён в режим повышенной готовности." }
-        ]
+        title:"",
+        items:[]
     }, o || {}));
 }
 function tocBlock(o){
     return baseBlock("toc", Object.assign({
-        title:"В этом номере",
-        items:[
-            { text:"Флагман вошёл в разлом", page:"1" },
-            { text:"Четырнадцать недель на дне", page:"2" },
-            { text:"Погода и штормовое предупреждение", page:"1" },
-            { text:"Письма читателей", page:"2" }
-        ]
+        title:"",
+        items:[]
     }, o || {}));
 }
 function colophonBlock(o){
     return baseBlock("colophon", Object.assign({
-        title:"Выходные данные",
-        lines:"Главный редактор — А. С. Дроздов\nЗаместитель — М. Гущин\nОтдел новостей порта — Л. Сафина\nКорректор — В. Тарковская",
-        address:"Редакция и издатель: ВМФ «ASPER», док №4, причал B",
-        print:"Отпечатано в типографии №2 флота. Подписано в печать в 04:00",
-        note:"Рукописи не рецензируются и не возвращаются."
+        title:"",
+        lines:"",
+        address:"",
+        print:"",
+        note:""
     }, o || {}));
 }
 function breakingBlock(o){
     return baseBlock("breaking", Object.assign({
-        title:"Срочные новости",
-        items:[
-            { title:"Буй-ретранслятор вышел на связь", text:"Резервный канал подтверждён, задержка — 2 секунды." },
-            { title:"Смена вахты в доке №4", text:"Ремонтная бригада передаёт смену на двое суток раньше." },
-            { title:"Поставки топлива", text:"Танкер «Кит» пришвартуется к причалу B в 21:00." }
-        ]
+        title:"",
+        items:[]
     }, o || {}));
 }
 /* ==========================================================================
